@@ -1,11 +1,11 @@
-// Step 1: Reference Photos — Upload, BG removal, category filter, product grid
+// Step 1: Reference Photos — Upload, BG removal, category filter, Drive import, product grid
 
 import { api } from '../shared/api-client.js';
 import { showToast } from '../shared/toast.js';
 import { removeBackground, checkBgRemovalCapability, preloadBgRemovalModel } from '../pipeline/bg-removal.js';
 import { readFileAsDataUrl } from '../shared/image-utils.js';
 import { onStepActivated } from './app-controller.js';
-import { BRAND } from '../brand/brand-system.js';
+import { BRAND, categorizeByName } from '../brand/brand-system.js';
 import { log } from '../shared/logger.js';
 
 let products = [];
@@ -17,6 +17,7 @@ export function initStepReferences() {
   setupUploadZone();
   setupCategoryFilters();
   setupUploadCategorySelect();
+  setupDriveImport();
   loadProducts();
 
   // Reload products when switching to this tab
@@ -192,6 +193,173 @@ async function processFile(file, product) {
   renderProductGrid();
 }
 
+// ===== Google Drive Import =====
+function setupDriveImport() {
+  const input = document.getElementById('drive-folder-input');
+  const btn = document.getElementById('drive-import-btn');
+  const importAllBtn = document.getElementById('drive-import-all-btn');
+  if (!input || !btn) return;
+
+  const scanFolder = async () => {
+    const url = input.value.trim();
+    if (!url) return;
+
+    btn.disabled = true;
+    btn.textContent = 'Scanning...';
+    const resultsEl = document.getElementById('drive-import-results');
+    const statusEl = document.getElementById('drive-import-status');
+    const gridEl = document.getElementById('drive-file-grid');
+    const actionsEl = document.getElementById('drive-import-actions');
+
+    try {
+      log.action('references', `Scanning Drive folder: ${url}`);
+      const result = await api.listDriveFolder(url);
+
+      if (!result.files || result.files.length === 0) {
+        statusEl.textContent = 'No image files found in this folder.';
+        resultsEl.style.display = 'block';
+        gridEl.innerHTML = '';
+        actionsEl.style.display = 'none';
+        return;
+      }
+
+      statusEl.textContent = `Found ${result.files.length} image(s). Select files and adjust categories before importing.`;
+      resultsEl.style.display = 'block';
+      actionsEl.style.display = 'flex';
+
+      // Build category <option> list
+      const categoryOptions = Object.entries(BRAND.products)
+        .map(([key, cat]) => `<option value="${key}">${cat.label}</option>`)
+        .join('');
+
+      // Render file cards with auto-categorization
+      gridEl.innerHTML = result.files.map(file => {
+        const guessedCategory = categorizeByName(file.name);
+        return `
+          <div class="drive-file-card selected" data-file-id="${file.id}" data-name="${file.name}" data-mime="${file.mimeType}">
+            <div class="drive-file-thumb">
+              ${file.thumbnailUrl
+                ? `<img src="${file.thumbnailUrl}" alt="${file.name}">`
+                : `<span style="color:var(--ash); font-size:0.7rem;">No preview</span>`
+              }
+            </div>
+            <div class="drive-file-info">
+              <div class="drive-file-name" title="${file.name}">${file.name}</div>
+              <select class="drive-file-category" data-file-id="${file.id}">
+                ${categoryOptions.replace(
+                  `value="${guessedCategory}"`,
+                  `value="${guessedCategory}" selected`
+                )}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Toggle selection on click
+      gridEl.querySelectorAll('.drive-file-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.tagName === 'SELECT') return; // Don't toggle when changing category
+          card.classList.toggle('selected');
+          updateImportCount();
+        });
+      });
+
+      updateImportCount();
+
+    } catch (err) {
+      log.error('references', `Drive scan failed: ${err.message}`);
+      statusEl.textContent = `Error: ${err.message}`;
+      resultsEl.style.display = 'block';
+      gridEl.innerHTML = '';
+      actionsEl.style.display = 'none';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Scan Folder';
+    }
+  };
+
+  btn.addEventListener('click', scanFolder);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') scanFolder();
+  });
+
+  // Import selected files
+  if (importAllBtn) {
+    importAllBtn.addEventListener('click', importSelectedDriveFiles);
+  }
+}
+
+function updateImportCount() {
+  const selected = document.querySelectorAll('.drive-file-card.selected:not(.imported)');
+  const countEl = document.querySelector('.drive-import-count');
+  const btn = document.getElementById('drive-import-all-btn');
+
+  if (btn) {
+    btn.textContent = `Import Selected (${selected.length})`;
+    btn.disabled = selected.length === 0;
+  }
+}
+
+async function importSelectedDriveFiles() {
+  const cards = document.querySelectorAll('.drive-file-card.selected:not(.imported)');
+  if (cards.length === 0) return;
+
+  const btn = document.getElementById('drive-import-all-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Importing...';
+  }
+
+  let imported = 0;
+  let failed = 0;
+
+  for (const card of cards) {
+    const fileId = card.dataset.fileId;
+    const fileName = card.dataset.name;
+    const mimeType = card.dataset.mime;
+    const categorySelect = card.querySelector('.drive-file-category');
+    const category = categorySelect ? categorySelect.value : 'barrel_system';
+
+    try {
+      log.action('references', `Importing Drive file: ${fileName}`, { fileId, category });
+      const result = await api.importDriveFile(fileId, fileName, mimeType, category);
+
+      if (result.success) {
+        // Add to local products list
+        products.unshift({
+          id: result.object.id,
+          name: result.object.name,
+          category: result.object.category || category,
+          status: 'ready',
+          originalUrl: null, // Will load from server on next refresh
+          cutoutUrl: null,
+        });
+        card.classList.add('imported');
+        card.classList.remove('selected');
+        imported++;
+      }
+    } catch (err) {
+      log.error('references', `Failed to import "${fileName}": ${err.message}`);
+      failed++;
+    }
+  }
+
+  renderProductGrid();
+  updateImportCount();
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = `Import Selected (0)`;
+  }
+
+  if (imported > 0) showToast(`Imported ${imported} file(s)`, 'success');
+  if (failed > 0) showToast(`${failed} file(s) failed to import`, 'error');
+
+  // Reload from server to get proper URLs
+  loadProducts();
+}
+
 // ===== Load Products from Server =====
 async function loadProducts() {
   log.info('references', 'Loading products from server...');
@@ -242,8 +410,12 @@ function renderProductGrid() {
 
   if (empty) empty.style.display = 'none';
 
+  // Build category <option> list for the editable dropdown
+  const categoryOptions = Object.entries(BRAND.products)
+    .map(([key, cat]) => `<option value="${key}">${cat.label}</option>`)
+    .join('');
+
   grid.innerHTML = filtered.map(product => {
-    const categoryLabel = BRAND.products[product.category]?.label || product.category;
     const imgSrc = product.cutoutUrl || product.originalUrl || '';
     const isProcessing = product.status === 'processing';
 
@@ -258,7 +430,12 @@ function renderProductGrid() {
         </div>
         <div class="product-card-info">
           <div class="product-card-name">${product.name}</div>
-          <div class="product-card-category">${categoryLabel}</div>
+          <select class="product-card-category-select" data-product-id="${product.id}">
+            ${categoryOptions.replace(
+              `value="${product.category}"`,
+              `value="${product.category}" selected`
+            )}
+          </select>
         </div>
         <div class="product-card-actions">
           <button class="btn-cleanup" data-action="cleanup" ${isProcessing ? 'disabled' : ''}>Clean Up</button>
@@ -267,6 +444,25 @@ function renderProductGrid() {
       </div>
     `;
   }).join('');
+
+  // Wire up category change
+  grid.querySelectorAll('.product-card-category-select').forEach(select => {
+    select.addEventListener('change', async () => {
+      const productId = select.dataset.productId;
+      const newCategory = select.value;
+      const product = products.find(p => p.id === productId);
+      if (product) {
+        product.category = newCategory;
+        log.action('references', `Changed category for "${product.name}" → ${newCategory}`);
+        // Persist to server
+        try {
+          await api.updateObject(productId, { category: newCategory });
+        } catch {
+          // Server update may fail in dev — that's ok, local state is updated
+        }
+      }
+    });
+  });
 
   // Wire up action buttons
   grid.querySelectorAll('[data-action="cleanup"]').forEach(btn => {

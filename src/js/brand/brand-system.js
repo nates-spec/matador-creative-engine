@@ -72,22 +72,27 @@ export const BRAND = {
     barrel_system: {
       label: 'Barrel System',
       subtypes: ['barrel_unit', 'sprinkler_head', 'pump_system', 'control_panel'],
+      keywords: ['barrel', 'sprinkler', 'pump', 'control', 'panel', 'tank', 'reservoir'],
     },
     yard_application: {
       label: 'Yard Application',
       subtypes: ['spray_unit', 'retardant_container'],
+      keywords: ['yard', 'spray', 'retardant', 'application', 'lawn', 'garden', 'outdoor'],
     },
     nozzle: {
       label: 'Nozzle',
       subtypes: ['brass_nozzle', 'adjustable_nozzle', 'fire_nozzle'],
+      keywords: ['nozzle', 'brass', 'adjustable', 'tip', 'head', 'fitting'],
     },
     hose: {
       label: 'Hose',
       subtypes: ['fire_hose', 'garden_hose', 'hose_reel', 'hose_kit'],
+      keywords: ['hose', 'reel', 'tubing', 'line', 'connector', 'coupling'],
     },
     vents: {
       label: 'Vents',
       subtypes: ['vent_guard', 'ember_screen', 'soffit_vent', 'ridge_vent'],
+      keywords: ['vent', 'ember', 'screen', 'soffit', 'ridge', 'guard', 'mesh'],
     },
   },
 
@@ -98,6 +103,31 @@ export const BRAND = {
     headlineFontSizeFraction: 0.06,
   },
 };
+
+/**
+ * Auto-categorize a filename by matching against product keywords.
+ * @param {string} filename
+ * @returns {string} Best-matching category key, or first category as fallback
+ */
+export function categorizeByName(filename) {
+  const lower = filename.toLowerCase().replace(/[_\-\.]/g, ' ');
+  let bestKey = Object.keys(BRAND.products)[0];
+  let bestScore = 0;
+
+  for (const [key, cat] of Object.entries(BRAND.products)) {
+    if (!cat.keywords) continue;
+    let score = 0;
+    for (const kw of cat.keywords) {
+      if (lower.includes(kw)) score++;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestKey = key;
+    }
+  }
+
+  return bestKey;
+}
 
 /**
  * Select the appropriate logo variant based on background luminance.

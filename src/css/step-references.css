@@ -201,6 +201,190 @@
   to { transform: rotate(360deg); }
 }
 
+/* Google Drive import */
+.drive-import-section {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-lg);
+  background: var(--dark-card);
+}
+
+.drive-import-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: var(--space-sm);
+}
+
+.drive-import-icon {
+  font-size: 1.2rem;
+}
+
+.drive-import-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.drive-import-input {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.drive-import-input:focus {
+  border-color: var(--red);
+}
+
+.drive-import-input::placeholder {
+  color: var(--ash);
+}
+
+.drive-import-btn {
+  padding: 0.5rem 1rem;
+  background: var(--red);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--white);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  white-space: nowrap;
+}
+
+.drive-import-btn:hover {
+  background: var(--red-hover);
+}
+
+.drive-import-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.drive-import-results {
+  margin-top: var(--space-md);
+}
+
+.drive-import-status {
+  font-size: 0.75rem;
+  color: var(--ash);
+  margin-bottom: var(--space-sm);
+}
+
+.drive-file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-sm);
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.drive-file-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.drive-file-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.drive-file-card.selected {
+  border-color: var(--red);
+  background: rgba(236, 27, 52, 0.05);
+}
+
+.drive-file-card.imported {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.drive-file-thumb {
+  aspect-ratio: 1;
+  background: #1e1e1e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drive-file-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.drive-file-info {
+  padding: 0.4rem 0.5rem;
+}
+
+.drive-file-name {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.2rem;
+}
+
+.drive-file-category {
+  display: block;
+  width: 100%;
+  padding: 0.2rem 0.3rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  color: var(--bone);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.drive-import-actions {
+  margin-top: var(--space-sm);
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.drive-import-count {
+  font-size: 0.75rem;
+  color: var(--ash);
+}
+
+/* Category select on product cards */
+.product-card-category-select {
+  display: block;
+  width: 100%;
+  padding: 0.15rem 0.25rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  color: var(--ash);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  margin-top: 0.15rem;
+}
+
+.product-card-category-select:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 600px) {
   .product-grid {

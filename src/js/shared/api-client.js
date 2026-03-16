@@ -124,6 +124,20 @@ export const api = {
     return request(`/gallery/${id}`, { method: 'DELETE' });
   },
 
+  // Google Drive import
+  listDriveFolder(folderUrl) {
+    log.action('api-client', `Listing Drive folder: ${folderUrl}`);
+    return request('/drive-import', { method: 'POST', body: JSON.stringify({ folderUrl }) });
+  },
+
+  importDriveFile(fileId, fileName, mimeType, category) {
+    log.action('api-client', `Importing Drive file: ${fileName}`, { fileId, category });
+    return request('/drive-import', {
+      method: 'PUT',
+      body: JSON.stringify({ fileId, fileName, mimeType, category }),
+    });
+  },
+
   // Brand config
   getBrandConfig() {
     return request('/brand/config');

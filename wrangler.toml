@@ -20,5 +20,6 @@ id = "d7e0e9208d514df783f29954f2dabe0d"
 
 # Secrets (set via: npx wrangler secret put SECRET_NAME)
 # FAL_AI_KEY
+# GOOGLE_API_KEY (required for Google Drive import)
 # PHOTOROOM_API_KEY (optional)
 # CF_IMAGES_ACCOUNT_HASH (optional)
