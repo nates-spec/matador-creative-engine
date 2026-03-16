@@ -7,11 +7,13 @@ import { api } from '../shared/api-client.js';
 import { onStepActivated } from './app-controller.js';
 import { readFileAsDataUrl } from '../shared/image-utils.js';
 import { log } from '../shared/logger.js';
+import { MOOD_PRESETS, getMoodPreset, interpretMood } from '../composite/mood-styles.js';
 
 let engine = null;
 let selectedProductId = null;
 let selectedBg = 'gradient:dark-minimal';
 let selectedMood = 'urgent';
+let autoSuggestBg = true; // auto-switch background when mood changes
 
 const BACKGROUND_TEMPLATES = [
   { id: 'gradient:studio-white', label: 'Product Studio', gradient: 'linear-gradient(135deg, #f0f0f0, #c0c0c0)' },
@@ -31,6 +33,7 @@ export function initStepComposite() {
 
   setupBackgroundGrid();
   setupMoodCards();
+  setupCustomMoodInput();
   setupTaglineInput();
   setupSizeSelector();
   setupExportButton();
@@ -99,7 +102,8 @@ function setupBackgroundGrid() {
   grid.querySelectorAll('.bg-select-item').forEach(item => {
     item.addEventListener('click', () => {
       selectedBg = item.dataset.bg;
-      log.action('composite', `Selected background: ${selectedBg}`);
+      autoSuggestBg = false; // user manually chose, stop auto-suggesting
+      log.action('composite', `Selected background: ${selectedBg} (auto-suggest disabled)`);
       grid.querySelectorAll('.bg-select-item').forEach(i => i.classList.remove('selected'));
       item.classList.add('selected');
       engine.setBackground(selectedBg);
@@ -117,6 +121,7 @@ function setupBgUpload() {
     if (!file) return;
     const dataUrl = await readFileAsDataUrl(file);
     selectedBg = dataUrl;
+    autoSuggestBg = false; // user uploaded custom, stop auto-suggesting
 
     // Deselect all template items
     document.querySelectorAll('.bg-select-item').forEach(i => i.classList.remove('selected'));
@@ -128,16 +133,89 @@ function setupBgUpload() {
   });
 }
 
-// ===== Mood Cards =====
+/**
+ * Apply the mood's suggested background (if auto-suggest is still on).
+ */
+function applySuggestedBackground(mood) {
+  if (!autoSuggestBg) return;
+  const suggested = mood.suggestedBackground;
+  if (!suggested) return;
+
+  selectedBg = suggested;
+  engine.setBackground(suggested);
+
+  // Update UI selection
+  const grid = document.getElementById('bg-select-grid');
+  if (grid) {
+    grid.querySelectorAll('.bg-select-item').forEach(item => {
+      item.classList.toggle('selected', item.dataset.bg === suggested);
+    });
+  }
+
+  log.info('composite', `Auto-suggested background: ${suggested} for mood "${mood.name}"`);
+}
+
+// ===== Mood Cards (dynamic from MOOD_PRESETS) =====
 function setupMoodCards() {
-  document.querySelectorAll('.mood-card').forEach(card => {
+  const grid = document.getElementById('mood-grid');
+  if (!grid) return;
+
+  // Generate mood cards from MOOD_PRESETS
+  grid.innerHTML = Object.values(MOOD_PRESETS).map(mood => `
+    <div class="mood-card ${mood.id === selectedMood ? 'selected' : ''}" data-mood="${mood.id}" style="--mood-color: ${mood.accentColor};">
+      <div class="mood-card-icon">${mood.icon}</div>
+      <div class="mood-card-name">${mood.name}</div>
+      <div class="mood-card-desc">${mood.description}</div>
+    </div>
+  `).join('');
+
+  bindMoodCardClicks(grid);
+}
+
+function bindMoodCardClicks(grid) {
+  grid.querySelectorAll('.mood-card').forEach(card => {
     card.addEventListener('click', () => {
       selectedMood = card.dataset.mood;
       log.action('composite', `Selected mood: ${selectedMood}`);
-      document.querySelectorAll('.mood-card').forEach(c => c.classList.remove('selected'));
+      grid.querySelectorAll('.mood-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
+
+      const mood = getMoodPreset(selectedMood);
       engine.setMood(selectedMood);
+      applySuggestedBackground(mood);
     });
+  });
+}
+
+// ===== Custom Mood Input =====
+function setupCustomMoodInput() {
+  const input = document.getElementById('custom-mood-input');
+  const btn = document.getElementById('custom-mood-btn');
+  if (!input || !btn) return;
+
+  const applyCustomMood = () => {
+    const value = input.value.trim();
+    if (!value) return;
+
+    const mood = interpretMood(value);
+    log.action('composite', `Custom mood interpreted: "${value}" → ${JSON.stringify({ accent: mood.accentColor, texture: mood.texture, fontWeight: mood.fontWeight })}`);
+
+    selectedMood = mood.id;
+    engine.setMood(mood.id);
+    applySuggestedBackground(mood);
+
+    // Deselect preset cards
+    const grid = document.getElementById('mood-grid');
+    if (grid) {
+      grid.querySelectorAll('.mood-card').forEach(c => c.classList.remove('selected'));
+    }
+
+    showToast(`Mood "${mood.name}" applied`, 'success');
+  };
+
+  btn.addEventListener('click', applyCustomMood);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') applyCustomMood();
   });
 }
 

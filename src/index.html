@@ -52,24 +52,15 @@
         <p>Upload product photos and clean up backgrounds for compositing</p>
       </div>
 
-      <!-- Category filters -->
-      <div class="category-filters">
-        <button class="category-btn active" data-category="all">All</button>
-        <button class="category-btn" data-category="barrel_system">Barrel System</button>
-        <button class="category-btn" data-category="yard_application">Yard Application</button>
-        <button class="category-btn" data-category="vents">Vents</button>
-      </div>
+      <!-- Category filters (generated dynamically from BRAND.products) -->
+      <div class="category-filters"></div>
 
       <!-- Upload zone -->
       <div class="upload-zone" id="upload-zone">
         <div class="upload-zone-icon">📷</div>
         <h3>Drop product photos here</h3>
         <p>JPEG, PNG, or WebP — up to 20MB</p>
-        <div class="upload-category-select" id="upload-category-select">
-          <button class="category-btn active" data-upload-category="barrel_system">Barrel System</button>
-          <button class="category-btn" data-upload-category="yard_application">Yard Application</button>
-          <button class="category-btn" data-upload-category="vents">Vents</button>
-        </div>
+        <div class="upload-category-select" id="upload-category-select"></div>
         <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" multiple>
       </div>
 
@@ -122,30 +113,14 @@
             <div class="tagline-hint">Max 60 characters — leave blank for no text</div>
           </div>
 
-          <!-- Mood -->
+          <!-- Mood (generated dynamically from MOOD_PRESETS) -->
           <div class="control-section">
             <div class="control-section-title">Mood</div>
-            <div class="mood-grid" id="mood-grid">
-              <div class="mood-card selected" data-mood="urgent" style="--mood-color: #EC1B34;">
-                <div class="mood-card-icon">🔥</div>
-                <div class="mood-card-name">Urgent</div>
-                <div class="mood-card-desc">Bold & dramatic</div>
-              </div>
-              <div class="mood-card" data-mood="educational" style="--mood-color: #84C4F5;">
-                <div class="mood-card-icon">📘</div>
-                <div class="mood-card-name">Educational</div>
-                <div class="mood-card-desc">Clean & informative</div>
-              </div>
-              <div class="mood-card" data-mood="calm" style="--mood-color: #13BD79;">
-                <div class="mood-card-icon">🌿</div>
-                <div class="mood-card-name">Calm</div>
-                <div class="mood-card-desc">Soft & peaceful</div>
-              </div>
-              <div class="mood-card" data-mood="reassuring" style="--mood-color: #FF7340;">
-                <div class="mood-card-icon">🛡️</div>
-                <div class="mood-card-name">Reassuring</div>
-                <div class="mood-card-desc">Professional & confident</div>
-              </div>
+            <div class="mood-grid" id="mood-grid"></div>
+            <div class="custom-mood-row">
+              <input type="text" class="custom-mood-input" id="custom-mood-input"
+                     placeholder="Or type a mood (e.g. sleek, warm, heroic)">
+              <button class="custom-mood-btn" id="custom-mood-btn">Apply</button>
             </div>
           </div>
         </div>

@@ -212,6 +212,54 @@
   margin-top: 0.15rem;
 }
 
+/* Custom mood input */
+.custom-mood-row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.custom-mood-input {
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.custom-mood-input:focus {
+  border-color: var(--red);
+}
+
+.custom-mood-input::placeholder {
+  color: var(--ash);
+  font-style: italic;
+}
+
+.custom-mood-btn {
+  padding: 0.45rem 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  color: var(--bone);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.custom-mood-btn:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
 /* Right panel — canvas preview */
 .composite-preview {
   background: var(--dark-card);

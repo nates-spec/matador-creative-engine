@@ -75,7 +75,15 @@ export const BRAND = {
     },
     yard_application: {
       label: 'Yard Application',
-      subtypes: ['spray_unit', 'retardant_container', 'nozzle', 'hose_kit'],
+      subtypes: ['spray_unit', 'retardant_container'],
+    },
+    nozzle: {
+      label: 'Nozzle',
+      subtypes: ['brass_nozzle', 'adjustable_nozzle', 'fire_nozzle'],
+    },
+    hose: {
+      label: 'Hose',
+      subtypes: ['fire_hose', 'garden_hose', 'hose_reel', 'hose_kit'],
     },
     vents: {
       label: 'Vents',

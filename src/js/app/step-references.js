@@ -34,11 +34,23 @@ export function initStepReferences() {
   });
 }
 
-// ===== Category Filters =====
+// ===== Category Filters (generated from BRAND.products) =====
 function setupCategoryFilters() {
-  document.querySelectorAll('.category-filters .category-btn').forEach(btn => {
+  const container = document.querySelector('.category-filters');
+  if (!container) return;
+
+  // Generate buttons from BRAND.products
+  const categories = Object.entries(BRAND.products);
+  container.innerHTML = `
+    <button class="category-btn active" data-category="all">All</button>
+    ${categories.map(([key, cat]) =>
+      `<button class="category-btn" data-category="${key}">${cat.label}</button>`
+    ).join('')}
+  `;
+
+  container.querySelectorAll('.category-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.category-filters .category-btn').forEach(b => b.classList.remove('active'));
+      container.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeCategory = btn.dataset.category;
       renderProductGrid();
@@ -47,10 +59,22 @@ function setupCategoryFilters() {
 }
 
 function setupUploadCategorySelect() {
-  document.querySelectorAll('[data-upload-category]').forEach(btn => {
+  const container = document.getElementById('upload-category-select');
+  if (!container) return;
+
+  // Generate buttons from BRAND.products
+  const categories = Object.entries(BRAND.products);
+  const firstKey = categories[0]?.[0] || 'barrel_system';
+  uploadCategory = firstKey;
+
+  container.innerHTML = categories.map(([key, cat], i) =>
+    `<button class="category-btn ${i === 0 ? 'active' : ''}" data-upload-category="${key}">${cat.label}</button>`
+  ).join('');
+
+  container.querySelectorAll('[data-upload-category]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      document.querySelectorAll('[data-upload-category]').forEach(b => b.classList.remove('active'));
+      container.querySelectorAll('[data-upload-category]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       uploadCategory = btn.dataset.uploadCategory;
     });
