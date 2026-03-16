@@ -1,0 +1,143 @@
+/* ===== PIPELINE PROGRESS ===== */
+
+.pipeline-progress {
+  display: none;
+  max-width: 700px;
+  margin: 0 auto var(--space-2xl);
+  background: var(--dark-card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+}
+
+.pipeline-progress.visible { display: block; }
+
+/* Stage pipeline visualization */
+.pipeline-stages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-xl);
+  position: relative;
+}
+
+/* Connecting line behind stages */
+.pipeline-stages::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: var(--dark-surface);
+}
+
+.pipeline-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  position: relative;
+  z-index: 1;
+}
+
+.pipeline-stage-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all var(--transition-normal);
+}
+
+/* Stage states */
+.pipeline-stage.pending .pipeline-stage-dot {
+  background: var(--dark-surface);
+  color: var(--ash);
+  border: 2px solid rgba(255,255,255,0.1);
+}
+
+.pipeline-stage.active .pipeline-stage-dot {
+  background: var(--red);
+  color: var(--white);
+  box-shadow: 0 0 12px rgba(236,27,52,0.4);
+  animation: pulse-glow 1.5s infinite;
+}
+
+.pipeline-stage.complete .pipeline-stage-dot {
+  background: var(--success);
+  color: var(--white);
+}
+
+.pipeline-stage-label {
+  font-size: 0.65rem;
+  color: var(--ash);
+  text-align: center;
+  max-width: 80px;
+  transition: color var(--transition-fast);
+}
+
+.pipeline-stage.active .pipeline-stage-label { color: var(--white); font-weight: 600; }
+.pipeline-stage.complete .pipeline-stage-label { color: var(--light-gray); }
+
+/* Stage preview thumbnails */
+.pipeline-stage-preview {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-top: var(--space-xs);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: none;
+}
+
+.pipeline-stage-preview.visible { display: block; }
+
+.pipeline-stage-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Overall progress bar */
+.pipeline-overall {
+  margin-top: var(--space-lg);
+}
+
+.pipeline-overall-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--light-gray);
+  margin-bottom: var(--space-xs);
+}
+
+.pipeline-overall-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--dark-surface);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pipeline-overall-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--ember));
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.pipeline-message {
+  margin-top: var(--space-md);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--light-gray);
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 12px rgba(236,27,52,0.4); }
+  50% { box-shadow: 0 0 20px rgba(236,27,52,0.6); }
+}

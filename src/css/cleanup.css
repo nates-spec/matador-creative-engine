@@ -1,0 +1,262 @@
+/* ===== CLEANUP TOOL LAYOUT ===== */
+.cleanup-container {
+  position: fixed;
+  inset: 0;
+  background: #0a0a0a;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar */
+.cleanup-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  height: 52px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.cleanup-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cleanup-topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cleanup-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cleanup-title {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  color: var(--white);
+  font-weight: 600;
+}
+
+/* Canvas area */
+.cleanup-canvas-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#cleanup-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Loading overlay */
+.cleanup-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.8);
+  z-index: 20;
+}
+
+.cleanup-loading-text {
+  color: var(--white);
+  font-size: 1rem;
+}
+
+/* ===== TOOLBAR BUTTONS ===== */
+.tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  color: var(--light-gray);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.tool-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--white);
+}
+
+.tool-btn.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.tool-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Brush size control */
+.brush-size-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brush-size-control label {
+  color: var(--ash);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.brush-size-control input[type="range"] {
+  width: 100px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  outline: none;
+}
+
+.brush-size-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--white);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.brush-size-label {
+  color: var(--white);
+  font-size: 0.75rem;
+  min-width: 36px;
+  text-align: center;
+}
+
+/* Zoom controls */
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.zoom-level {
+  color: var(--ash);
+  font-size: 0.75rem;
+  min-width: 40px;
+  text-align: center;
+}
+
+/* Divider */
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 0 0.25rem;
+}
+
+/* Done / Cancel buttons */
+.btn-done {
+  padding: 0.4rem 1rem;
+  background: var(--red);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.btn-done:hover {
+  background: var(--red-hover);
+}
+
+.btn-done:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-cancel {
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  color: var(--ash);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-cancel:hover {
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Keyboard hints (shown at bottom) */
+.cleanup-hints {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1rem;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-full);
+  z-index: 5;
+}
+
+.cleanup-hints span {
+  color: var(--ash);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.cleanup-hints kbd {
+  background: rgba(255, 255, 255, 0.12);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 0.65rem;
+  color: var(--light-gray);
+  margin-right: 2px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .cleanup-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .cleanup-topbar-center {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .brush-size-control input[type="range"] {
+    width: 80px;
+  }
+
+  .cleanup-hints {
+    display: none;
+  }
+}

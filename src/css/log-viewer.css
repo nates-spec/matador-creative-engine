@@ -1,0 +1,298 @@
+/* ===== LOG VIEWER PANEL ===== */
+
+/* Toggle button in navbar */
+.log-toggle-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--ash);
+  font-size: 0.7rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono, monospace);
+}
+.log-toggle-btn:hover {
+  border-color: var(--red);
+  color: var(--white);
+}
+.log-toggle-btn .error-badge {
+  background: var(--red);
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 10px;
+  display: none;
+}
+.log-toggle-btn .error-badge.visible {
+  display: inline-block;
+}
+
+/* Slide-up panel */
+.log-viewer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 45vh;
+  min-height: 250px;
+  max-height: 80vh;
+  background: rgba(8, 8, 12, 0.98);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(236, 27, 52, 0.25);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-family: var(--font-mono, 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+}
+.log-viewer.open {
+  transform: translateY(0);
+}
+
+/* Resize handle */
+.log-viewer-resize {
+  height: 6px;
+  cursor: ns-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.log-viewer-resize::after {
+  content: '';
+  width: 40px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+
+/* Toolbar */
+.log-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.log-viewer-toolbar .log-title {
+  font-weight: 600;
+  color: var(--white);
+  font-size: 0.75rem;
+  margin-right: auto;
+}
+
+.log-filter-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--ash);
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  font-family: inherit;
+}
+.log-filter-btn:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--white);
+}
+.log-filter-btn.active {
+  border-color: var(--red);
+  color: var(--white);
+  background: rgba(236, 27, 52, 0.15);
+}
+
+.log-search {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--white);
+  font-size: 0.65rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  width: 140px;
+  font-family: inherit;
+  outline: none;
+}
+.log-search:focus {
+  border-color: var(--red);
+}
+.log-search::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.log-action-btn {
+  background: none;
+  border: none;
+  color: var(--ash);
+  font-size: 0.65rem;
+  padding: 3px 6px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  font-family: inherit;
+}
+.log-action-btn:hover {
+  color: var(--white);
+}
+
+/* Entries container */
+.log-entries {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+  scroll-behavior: smooth;
+}
+
+/* Individual log entry */
+.log-entry {
+  display: grid;
+  grid-template-columns: 70px 52px 90px 1fr;
+  gap: 8px;
+  padding: 3px 12px;
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  transition: background 0.15s;
+  align-items: baseline;
+}
+.log-entry:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.log-entry-time {
+  color: rgba(255, 255, 255, 0.3);
+  white-space: nowrap;
+}
+
+.log-entry-level {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  padding: 1px 0;
+}
+.log-entry-level.info { color: #4a9eff; }
+.log-entry-level.action { color: #13BD79; }
+.log-entry-level.api { color: #c084fc; }
+.log-entry-level.warn { color: #f59e0b; }
+.log-entry-level.error { color: #ef4444; }
+
+.log-entry-category {
+  color: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-entry-message {
+  color: rgba(255, 255, 255, 0.85);
+  word-break: break-word;
+}
+
+.log-entry-data {
+  grid-column: 1 / -1;
+  padding: 2px 12px 4px 230px;
+  color: rgba(255, 255, 255, 0.35);
+  word-break: break-all;
+  font-size: 0.63rem;
+  max-height: 80px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.log-entry-data:hover {
+  max-height: none;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Flash animation for new entries */
+@keyframes log-flash {
+  from { background: rgba(236, 27, 52, 0.08); }
+  to { background: transparent; }
+}
+.log-entry.new {
+  animation: log-flash 0.8s ease-out;
+}
+
+/* Error entries highlight */
+.log-entry.level-error {
+  background: rgba(239, 68, 68, 0.04);
+}
+.log-entry.level-warn {
+  background: rgba(245, 158, 11, 0.03);
+}
+
+/* Status bar */
+.log-viewer-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 0.6rem;
+  flex-shrink: 0;
+}
+
+/* Auto-scroll indicator */
+.log-autoscroll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.log-autoscroll input {
+  width: 12px;
+  height: 12px;
+}
+
+/* Scrollbar */
+.log-entries::-webkit-scrollbar {
+  width: 6px;
+}
+.log-entries::-webkit-scrollbar-track {
+  background: transparent;
+}
+.log-entries::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+.log-entries::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* When panel is open, shift page content up */
+body.log-viewer-open .page-container {
+  padding-bottom: 46vh;
+}
+
+/* Mobile adjustments */
+@media (max-width: 700px) {
+  .log-viewer {
+    height: 50vh;
+    font-size: 0.65rem;
+  }
+  .log-entry {
+    grid-template-columns: 55px 42px 1fr;
+    gap: 4px;
+    padding: 3px 8px;
+  }
+  .log-entry-category {
+    display: none;
+  }
+  .log-entry-data {
+    padding-left: 8px;
+  }
+  .log-search {
+    width: 90px;
+  }
+}

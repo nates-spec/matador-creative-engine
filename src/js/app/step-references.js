@@ -1,0 +1,309 @@
+// Step 1: Reference Photos — Upload, BG removal, category filter, product grid
+
+import { api } from '../shared/api-client.js';
+import { showToast } from '../shared/toast.js';
+import { removeBackground, checkBgRemovalCapability, preloadBgRemovalModel } from '../pipeline/bg-removal.js';
+import { readFileAsDataUrl } from '../shared/image-utils.js';
+import { onStepActivated } from './app-controller.js';
+import { BRAND } from '../brand/brand-system.js';
+import { log } from '../shared/logger.js';
+
+let products = [];
+let activeCategory = 'all';
+let uploadCategory = 'barrel_system';
+
+export function initStepReferences() {
+  log.info('references', 'Initializing Step 1: Reference Photos');
+  setupUploadZone();
+  setupCategoryFilters();
+  setupUploadCategorySelect();
+  loadProducts();
+
+  // Reload products when switching to this tab
+  onStepActivated(1, () => {
+    log.action('references', 'Step 1 activated');
+    loadProducts();
+  });
+
+  // Preload BG removal model in background
+  log.info('references', 'Preloading BG removal model...');
+  preloadBgRemovalModel().then(ok => {
+    log.info('references', ok ? 'BG removal model preloaded' : 'BG removal model preload skipped (no client backend)');
+  }).catch(() => {
+    log.warn('references', 'BG removal model preload failed');
+  });
+}
+
+// ===== Category Filters =====
+function setupCategoryFilters() {
+  document.querySelectorAll('.category-filters .category-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.category-filters .category-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCategory = btn.dataset.category;
+      renderProductGrid();
+    });
+  });
+}
+
+function setupUploadCategorySelect() {
+  document.querySelectorAll('[data-upload-category]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('[data-upload-category]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      uploadCategory = btn.dataset.uploadCategory;
+    });
+  });
+}
+
+// ===== Upload Zone =====
+function setupUploadZone() {
+  const zone = document.getElementById('upload-zone');
+  const input = document.getElementById('file-input');
+  if (!zone || !input) return;
+
+  // Click to browse
+  zone.addEventListener('click', (e) => {
+    if (e.target.closest('.category-btn')) return; // Don't trigger on category buttons
+    input.click();
+  });
+
+  // File selection
+  input.addEventListener('change', () => {
+    if (input.files.length) handleFiles(Array.from(input.files));
+    input.value = '';
+  });
+
+  // Drag and drop
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    if (files.length) handleFiles(files);
+  });
+}
+
+// ===== File Handling =====
+async function handleFiles(files) {
+  log.action('references', `Processing ${files.length} file(s) for upload`);
+  for (const file of files) {
+    if (file.size > 20 * 1024 * 1024) {
+      log.warn('references', `File "${file.name}" exceeds 20MB limit (${(file.size / 1024 / 1024).toFixed(1)}MB)`);
+      showToast(`${file.name} exceeds 20MB limit`, 'error');
+      continue;
+    }
+
+    log.info('references', `Reading file "${file.name}" (${(file.size / 1024).toFixed(0)}KB)`);
+    const dataUrl = await readFileAsDataUrl(file);
+
+    // Add to local state immediately with "processing" status
+    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const product = {
+      id: tempId,
+      name: file.name.replace(/\.[^.]+$/, ''),
+      category: uploadCategory,
+      status: 'processing',
+      originalUrl: dataUrl,
+      cutoutUrl: null,
+    };
+    products.unshift(product);
+    renderProductGrid();
+
+    // Upload to server (fire and forget for now)
+    processFile(file, product);
+  }
+}
+
+async function processFile(file, product) {
+  try {
+    // Step 1: Upload
+    log.action('references', `Uploading "${product.name}" to server`, { category: product.category });
+    const uploadResult = await api.uploadFile(file, product.name, product.category);
+    product.id = uploadResult.object.id;
+    log.info('references', `Upload complete: "${product.name}" → id=${product.id}`);
+
+    // Step 2: Background removal (client-side)
+    try {
+      const capability = await checkBgRemovalCapability();
+      log.info('references', `BG removal capability: ${JSON.stringify(capability)}`);
+
+      if (capability !== 'none') {
+        log.action('references', `Starting client-side BG removal for "${product.name}"`);
+        const startBg = performance.now();
+        const dataUrl = product.originalUrl;
+        const result = await removeBackground(dataUrl);
+        const bgDuration = Math.round(performance.now() - startBg);
+
+        if (result && result.blob) {
+          product.cutoutUrl = URL.createObjectURL(result.blob);
+          product.cutoutBlob = result.blob;
+          product.maskBlob = result.maskBlob || null;
+          product.status = 'ready';
+          log.info('references', `BG removal complete for "${product.name}" (${bgDuration}ms, method: ${result.method || 'client'})`);
+        }
+      } else {
+        // Server-side fallback
+        log.action('references', `Using server-side BG removal for "${product.name}"`);
+        await api.removeBg(product.id);
+        product.status = 'ready';
+        log.info('references', `Server BG removal complete for "${product.name}"`);
+      }
+    } catch (bgErr) {
+      log.warn('references', `BG removal failed for "${product.name}", using original: ${bgErr.message}`);
+      product.cutoutUrl = product.originalUrl;
+      product.status = 'ready';
+    }
+  } catch (err) {
+    log.error('references', `Upload failed for "${product.name}": ${err.message}`, { error: err.message });
+    product.status = 'error';
+    showToast(`Failed to upload ${product.name}`, 'error');
+  }
+
+  renderProductGrid();
+}
+
+// ===== Load Products from Server =====
+async function loadProducts() {
+  log.info('references', 'Loading products from server...');
+  try {
+    const result = await api.listObjects();
+    if (result && result.objects) {
+      // Merge server products with local ones (keep locally processed ones)
+      const serverProducts = result.objects.map(obj => ({
+        id: obj.id,
+        name: obj.name,
+        category: obj.category || 'barrel_system',
+        status: 'ready',
+        originalUrl: obj.originalUrl || null,
+        cutoutUrl: obj.cutoutUrl || obj.originalUrl || null,
+      }));
+
+      // Keep any locally-processing products, add server ones that aren't already local
+      const localIds = new Set(products.filter(p => p.status === 'processing').map(p => p.id));
+      const merged = [
+        ...products.filter(p => p.status === 'processing'),
+        ...serverProducts.filter(p => !localIds.has(p.id)),
+      ];
+      products = merged;
+      log.info('references', `Loaded ${serverProducts.length} products from server, ${products.length} total`);
+    }
+  } catch (err) {
+    // Server not available (dev mode without wrangler) — just use local products
+    log.warn('references', `Could not load products from server: ${err.message}`);
+  }
+  renderProductGrid();
+}
+
+// ===== Render Product Grid =====
+function renderProductGrid() {
+  const grid = document.getElementById('product-grid');
+  const empty = document.getElementById('empty-state');
+  if (!grid) return;
+
+  const filtered = activeCategory === 'all'
+    ? products
+    : products.filter(p => p.category === activeCategory);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+
+  if (empty) empty.style.display = 'none';
+
+  grid.innerHTML = filtered.map(product => {
+    const categoryLabel = BRAND.products[product.category]?.label || product.category;
+    const imgSrc = product.cutoutUrl || product.originalUrl || '';
+    const isProcessing = product.status === 'processing';
+
+    return `
+      <div class="product-card" data-id="${product.id}">
+        <div class="product-card-image">
+          ${isProcessing
+            ? '<div class="spinner"></div>'
+            : imgSrc ? `<img src="${imgSrc}" alt="${product.name}">` : '<div class="spinner"></div>'
+          }
+          <span class="product-status ${product.status}">${product.status === 'processing' ? 'Processing' : 'Ready'}</span>
+        </div>
+        <div class="product-card-info">
+          <div class="product-card-name">${product.name}</div>
+          <div class="product-card-category">${categoryLabel}</div>
+        </div>
+        <div class="product-card-actions">
+          <button class="btn-cleanup" data-action="cleanup" ${isProcessing ? 'disabled' : ''}>Clean Up</button>
+          <button class="btn-delete" data-action="delete" title="Delete">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Wire up action buttons
+  grid.querySelectorAll('[data-action="cleanup"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.product-card');
+      const id = card?.dataset.id;
+      const product = products.find(p => p.id === id);
+      if (product) openCleanup(product);
+    });
+  });
+
+  grid.querySelectorAll('[data-action="delete"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.product-card');
+      const id = card?.dataset.id;
+      if (id && confirm('Delete this product photo?')) deleteProduct(id);
+    });
+  });
+}
+
+function openCleanup(product) {
+  const imageUrl = product.cutoutUrl || product.originalUrl;
+  if (!imageUrl) {
+    showToast('No image available', 'error');
+    return;
+  }
+  // Navigate to cleanup page with params
+  const params = new URLSearchParams({
+    id: product.id,
+    image: imageUrl,
+  });
+  if (product.maskBlob) {
+    // Store mask blob temporarily in sessionStorage
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      sessionStorage.setItem('cleanup_mask', reader.result);
+      window.location.href = `/cleanup.html?${params}`;
+    };
+    reader.readAsDataURL(product.maskBlob);
+  } else {
+    window.location.href = `/cleanup.html?${params}`;
+  }
+}
+
+async function deleteProduct(id) {
+  log.action('references', `Deleting product ${id}`);
+  try {
+    await api.deleteObject(id);
+    products = products.filter(p => p.id !== id);
+    renderProductGrid();
+    log.info('references', `Product ${id} deleted successfully`);
+    showToast('Product deleted', 'success');
+  } catch (err) {
+    log.warn('references', `Server delete failed for ${id}, removing locally: ${err.message}`);
+    // If server delete fails, just remove locally
+    products = products.filter(p => p.id !== id);
+    renderProductGrid();
+  }
+}
+
+/** Get all ready products (used by Step 2) */
+export function getReadyProducts() {
+  return products.filter(p => p.status === 'ready');
+}
